@@ -57,9 +57,9 @@ let
 
   # eval-time skill hygiene, ported from the ndots validate-skills practice:
   # authored skills (copyAllFiles) must open with a front-matter fence on
-  # line 1, close it, and carry non-empty name + description. Vendored
-  # skills only get the duplicate-name check, so upstream breakage cannot
-  # wedge eval.
+  # line 1, close it, carry non-empty name + description, and stay under
+  # 500 body lines. Vendored skills only get the duplicate-name check, so
+  # upstream breakage cannot wedge eval.
   frontMatterLines =
     text:
     let
@@ -69,12 +69,24 @@ let
     in
     if lib.head lines != "---" || fenceIdx < 0 then null else lib.take fenceIdx body;
 
+  # body lines after the closing front-matter fence, for length checks
+  bodyLines =
+    text:
+    let
+      lines = map (l: lib.removeSuffix "\r" l) (lib.splitString "\n" text);
+      body = lib.tail lines;
+      fenceIdx = lib.lists.findFirstIndex (l: lib.hasPrefix "---" l) (-1) body;
+    in
+    if lib.head lines != "---" || fenceIdx < 0 then [ ] else lib.drop (fenceIdx + 1) body;
+
   hasField = fm: field: lib.any (l: lib.match "${field}:[[:space:]]*[^[:space:]].*" l != null) fm;
 
   skillError =
     dir: name:
     let
-      fm = frontMatterLines (builtins.readFile "${dir}/${name}/SKILL.md");
+      text = builtins.readFile "${dir}/${name}/SKILL.md";
+      fm = frontMatterLines text;
+      body = bodyLines text;
     in
     if fm == null then
       "front matter fence missing or unclosed"
@@ -82,6 +94,8 @@ let
       "missing non-empty name field"
     else if !hasField fm "description" then
       "missing non-empty description field"
+    else if lib.length body > 500 then
+      "body exceeds 500 lines (${toString (lib.length body)})"
     else
       null;
 

@@ -36,6 +36,7 @@ nav:
   - Options: options/index.md
   - Guides:
       - Installation: guides/installation.md
+      - Writing Skills: guides/skills.md
       - Troubleshooting: guides/troubleshooting.md
   - Memory:
       - Decisions: memory/decisions.md
