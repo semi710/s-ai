@@ -21,7 +21,7 @@ let
 
   themes = import ../theme.nix {
     inherit lib;
-    omp = inputs.omp;
+    omp = inputs.omp-src;
     # accepts any palette attrset - raw config.lib.stylix.colors or a plain
     # base16 set; only the baseXX hex keys feed the theme
     palette = lib.filterAttrs (

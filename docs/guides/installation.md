@@ -52,5 +52,6 @@ Because s-ai is a path input, its narHash is pinned in the consumer's
 
 ## First build note
 
-omp compiles from source (bun2nix) on the first build (~20 min). Subsequent
-builds reuse the store. Plan a binary cache before sharing s-ai widely.
+omp installs as a prebuilt release binary (upstream's `nix-release`
+branch); the `omp-src` input is a source checkout that feeds theme rendering
+only. Nothing compiles from Rust on the first build.

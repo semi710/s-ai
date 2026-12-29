@@ -92,11 +92,12 @@ in
   }
   // boxIcon;
 
-  # Theme sources moved coding-agent/src/modes/theme -> tui/src/theme
-  # upstream; a failed eval after an omp bump means they moved again.
+  # Theme sources moved coding-agent/src/modes/theme -> tui/src/theme ->
+  # tui/src/theme/data upstream; a failed eval after an omp bump means they
+  # moved again.
   light =
     lib.recursiveUpdate
-      (builtins.fromJSON (builtins.readFile "${omp}/packages/tui/src/theme/light.json"))
+      (builtins.fromJSON (builtins.readFile "${omp}/packages/tui/src/theme/data/light.json"))
       {
         name = "s-ai-light";
         symbols.overrides."icon.context" = "◫";

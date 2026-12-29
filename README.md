@@ -170,5 +170,5 @@ prompts/                 numbered system-prompt files (01-git, ...)
 testhost/                scratch consumer for testing changes
 ```
 
-Bump agents with `nix flake update <input>`. omp compiles from source on
-first build (bun2nix); plan a binary cache before sharing widely.
+Bump agents with `nix flake update <input>`. omp installs as a prebuilt
+release binary (upstream's `nix-release` branch); nothing compiles from Rust.

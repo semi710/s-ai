@@ -10,10 +10,18 @@
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
 
     # oh-my-pi - pi-mono fork with native vim mode, MCP, and LSP-edits.
-    # Bump with: `nix flake update omp` (theme.nix reads
-    # packages/tui/src/theme/light.json from this input; a failed eval after a
-    # bump means the theme sources moved upstream).
-    omp.url = "github:can1357/oh-my-pi";
+    # The nix-release branch packages the signed GitHub-release binary:
+    # upstream CI never pushes the source build to any binary cache, so a
+    # source input meant a ~30 min Rust compile per fresh store. Bump with:
+    # `nix flake update omp`.
+    omp.url = "github:can1357/oh-my-pi/nix-release";
+
+    # oh-my-pi source tree, theme sources only - the nix-release branch
+    # carries no source. theme.nix reads
+    # packages/tui/src/theme/data/light.json from this input; a failed eval
+    # after a bump means the theme sources moved upstream again.
+    omp-src.url = "github:can1357/oh-my-pi";
+    omp-src.flake = false;
 
     # pi + oh-my-opencode packages
     llm-agents.url = "github:numtide/llm-agents.nix";
@@ -94,8 +102,8 @@
             test-home = testHome.activationPackage;
           };
 
-          # full build of every render and agent binary; slow on first run
-          # (omp compiles), instant afterwards from the local store
+          # full build of every render and agent binary; omp arrives as the
+          # prebuilt release binary, the rest substitutes or builds fast
           checks.home-activation = testHome.activationPackage;
 
           # docs site: `nix run .#docs -- serve` / `-- build`
