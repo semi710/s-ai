@@ -277,7 +277,10 @@ in
     };
   };
 
-  imports = map (f: import f { inherit inputs; }) [
+  imports = [
+    ./vault.nix
+  ]
+  ++ map (f: import f { inherit inputs; }) [
     ./agents/claude.nix
     ./agents/omp.nix
     ./agents/pi.nix
