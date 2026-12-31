@@ -206,11 +206,6 @@ in
                       keymaps.insert = { "jk" = "normal"; };
                     };
                   }
-                  # per-turn/session cost, cache reuse, latency in the TUI
-                  # (needs opencode >= 2.6.3); terminal-side, cli.json only
-                  {
-                    package = "opencode-usage-insights@0.7.1";
-                  }
                   # /btw side questions kept in a reopenable sidebar list;
                   # terminal-side, cli.json only
                   {
