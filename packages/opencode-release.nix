@@ -8,20 +8,23 @@
   ...
 }:
 let
-  version = "2.3.0-ocv.4.15";
+  # upstream sst/opencode release; TUI vim editing comes from the
+  # opencode-vim plugin (Tarquinen, wired in modules/agents/opencode.nix)
+  # - the old ocv fork went dormant at upstream 2.3.0 (2026-11-20)
+  version = "2.7.0";
   asset =
     {
       "aarch64-darwin" = {
-        name = "ocv-darwin-arm64.zip";
-        hash = "sha256-bO6UZLyYX9DB8YkInDk1jXeAoqgxukhjPRrus8A5X0Q=";
+        name = "opencode-darwin-arm64.zip";
+        hash = "sha256-JBuEajAIxrXKCR9Q2c7c/OvSGymNUem4PEUbsoIaBVw=";
       };
       "x86_64-linux" = {
-        name = "ocv-linux-x64.tar.gz";
-        hash = "sha256-Z8L39OifvrzVfniDfT5Rl118Z4FH5OS43IBuG3mVm9s=";
+        name = "opencode-linux-x64.tar.gz";
+        hash = "sha256-2jB5rQqA+ixMdRrFoU4db3h38lKcvEF6A5/lY+cXHGA=";
       };
       "aarch64-linux" = {
-        name = "ocv-linux-arm64.tar.gz";
-        hash = "sha256-L8vGAbphHdAFpiUHzANt+EOtQ1SwbPjOicAyd/l5ffk=";
+        name = "opencode-linux-arm64.tar.gz";
+        hash = "sha256-Fe006/aCVqhrgIzL2Z0y6atlQYZIfAbYGZrLZi7bSYo=";
       };
     }
     .${stdenvNoCC.hostPlatform.system}
@@ -32,7 +35,7 @@ stdenvNoCC.mkDerivation {
   inherit version;
 
   src = fetchurl {
-    url = "https://github.com/leohenon/opencode-vim/releases/download/v${version}/${asset.name}";
+    url = "https://github.com/sst/opencode/releases/download/v${version}/${asset.name}";
     sha256 = asset.hash;
   };
 
@@ -71,8 +74,8 @@ stdenvNoCC.mkDerivation {
   '';
 
   meta = {
-    description = "OpenCode (vim-mode fork) pre-built release";
-    homepage = "https://github.com/leohenon/opencode-vim";
+    description = "OpenCode pre-built release";
+    homepage = "https://github.com/sst/opencode";
     license = lib.licenses.mit;
     platforms = [
       "aarch64-darwin"

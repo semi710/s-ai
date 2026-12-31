@@ -195,13 +195,19 @@ in
               plugins =
                 opencodePlugins
                 ++ lib.optional cfg.omo "oh-my-openagent"
-                ++ lib.optional cfg.claudeAuth "opencode-claude-auth@latest";
+                ++ lib.optional cfg.claudeAuth "opencode-claude-auth@latest"
+                ++ [
+                  # TUI vim editing (replaces the dormant ocv fork's
+                  # built-in vim); pinned - the plugin is terminal-side in
+                  # cli.json only, not the server plugin list
+                  {
+                    package = "opencode-vim@0.0.30";
+                    options.vim = {
+                      keymaps.insert = { "jk" = "normal"; };
+                    };
+                  }
+                ];
               scroll.acceleration = true;
-              vim = true;
-              vim_escape_sequence = "jk";
-              vim_enter_submit = true;
-              vim_insert_after_submit = true;
-              vim_system_clipboard_register = true;
             }
             // lib.optionalAttrs (tuiTheme != null) {
               theme = if builtins.isAttrs tuiTheme then tuiTheme else { name = tuiTheme; };
