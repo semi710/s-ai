@@ -8,12 +8,15 @@ agent's native format.
 ## Repo layout
 
 ```
-flake.nix                # flake-parts: homeModules.s-ai, packages (omp/pi/opencode), test-home, checks
+flake.nix                # flake-parts: homeModules.s-ai, packages (omp/pi/opencode/omo), test-home, checks
 modules/default.nix      # canonical options: agents, plugins, mcp, providers, theme, prompts
-modules/agents/*.nix     # per-agent translation (omp/pi/opencode)
+modules/vault.nix        # shared vault memory rules + opencode slash commands
+modules/agents/*.nix     # per-agent translation (omp/pi/opencode/claude)
 modules/lib/skills.nix   # plugins -> per-agent home.file skill mappings
 modules/lib/prompts.nix  # numbered markdown -> combined system prompt
 modules/theme.nix        # base16 palette -> omp theme (66 slots)
+modules/bash-permissions.json  # opencode bash permission map
+packages/                # prebuilt release binaries (opencode, omo)
 plugins/core/skills/     # the shared skill set
 prompts/                 # numbered system-prompt files (01-git, ...)
 testhost/                # scratch consumer for testing changes
@@ -25,13 +28,23 @@ A plugin, MCP server, provider, palette, or prompt is declared once in the
 canonical options. Each agent module (`modules/agents/<name>.nix`) reads the
 canonical set and emits the harness's native config:
 
-| Canonical | opencode | omp | pi |
+```text
+Home Manager: s-ai.* settings + shared prompts and skills
+  ├── OpenCode     ~/.config/opencode/  AGENTS.md, cli.json
+  ├── oh-my-pi     ~/.omp/agent/        AGENTS.md, config.yml
+  ├── pi           ~/.pi/agent/         AGENTS.md, models.json
+  └── Claude Code  ~/.claude/           CLAUDE.md, settings.json (opt-in)
+```
+
+| Agent | MCP configuration | Providers | Theme |
 |---|---|---|---|
-| skills | `~/.config/opencode/skills/` | `~/.omp/agent/skills/` | `~/.pi/agent/skills/` |
-| MCP | `programs.opencode` MCP integration | `~/.omp/agent/mcp.json` | `~/.pi/agent/mcp.json` |
-| providers | `provider` attrset | `models.yml` | `models.json` |
-| prompt | `AGENTS.md` | `AGENTS.md` | `AGENTS.md` |
-| theme | — (opencode themes its own TUI) | derived `s-ai-dark/light` | `theme = "dark"` |
+| OpenCode | `programs.opencode` MCP integration | `provider` attribute set | Stylix via `cli.json` |
+| oh-my-pi | `~/.omp/agent/mcp.json` | `models.yml` | Derived `s-ai-dark` and `s-ai-light` |
+| pi | `~/.pi/agent/mcp.json` | `models.json` | `theme = "dark"` |
+| Claude Code | `mcpServers` merged into `~/.claude.json` | Default Anthropic endpoint | Managed by Claude Code |
+
+Each agent receives routed skills under `skills/` in its directory.
+The optional [shared vault](guides/vault.md) stores notes separately.
 
 ### Skill routing
 
@@ -68,9 +81,11 @@ four.
 
 - Read-only data (skills, mcp.json, models, themes, AGENTS.md) renders as
   store symlinks - agents read them, they cannot rot.
-- Agent-editable settings (**omp**'s `config.yml`, **OMO**'s `omo.jsonc`)
-  render as **writable copies** via `home.activation`. The agents rewrite
-  them at runtime; the next switch re-asserts the declared values.
+- Agent-editable settings (**omp**'s `config.yml`) render as **writable
+  copies** via `home.activation`. The agents rewrite them at runtime; the
+  next switch re-asserts the declared values.
+- **OMO Native** is only a binary on PATH - omo owns and self-manages
+  `~/.omo` entirely, nothing is rendered there.
 
 ## Secrets boundary
 

@@ -2,6 +2,31 @@
 
 Architecture decisions and their reasons, newest first.
 
+## OmO Native only, no opencode plugin wiring
+
+The opencode plugin integration for oh-my-openagent is inert on OpenCode 2:
+agents, tools and hooks never register. s-ai ships only the standalone `omo`
+release binary on PATH (`packages/omo-release.nix`); omo self-manages
+`~/.omo` and nothing is rendered there. New machines run `omo setup --yes`
+once.
+
+## opencode: upstream 2.7.0 + pinned opencode-vim plugin
+
+The ocv fork (2.3.0) is dormant; s-ai now packages upstream OpenCode 2.7.0
+(`packages/opencode-release.nix`). Vim editing moved to the terminal-side
+`opencode-vim@0.0.30` plugin in the rendered `cli.json` (v2 config, rendered
+by s-ai because the home-manager pin predates `programs.opencode.cli`).
+Plugin version gates matter: some plugins require newer OpenCode versions
+than the fork ever reached.
+
+## Vault module: shared memory through the prompts pipeline
+
+`s-ai.vault` renders the vault rules as a numbered prompt file
+(`50-vault.md`), so every agent gets the same AGENTS.md section with the
+configured path baked in. opencode additionally gets `/queue`, `/tasks`,
+`/tasks-global`, `/memory` and `/journal` slash commands; other agents
+follow the prompt rules alone.
+
 ## claude: MCP merges into `~/.claude.json`, settings.json symlinks
 
 `settings.json` cannot carry MCP (no `mcpServers` in its schema); user-scope
@@ -24,25 +49,24 @@ pkgs (test-home, `.#claude-code`).
 
 ## Provider models are str-or-attrset with real context windows
 
-omp defaults any openai-compatible model to a 128k context - usually a lie.
-Provider `models` entries accept `{ id, contextWindow, maxTokens }` attrsets
-rendered into pi/omp/opencode (claude knows its models' windows). The grid's `/v1/models`
-(`max_input_tokens`/`max_output_tokens`) is the source of truth; bare
-strings still work when you do not care.
+omp assumes a 128k context for OpenAI-compatible models. Use a model ID
+alone to accept the defaults, or set `id`, `contextWindow` and `maxTokens`
+to pass the provider's limits to pi, omp and OpenCode.
 
-## Work tier belongs to the consumer, not s-ai
+## Deployment settings belong in the consuming configuration
 
-s-ai ships zero work-specific config. ndots defines the juspay provider,
-`ndots.ai.mcp.workServers` (github, newton-hs-prod), and host enablement.
-s-ai's testhost uses a dummy `example` provider so the module builds without
-any private data.
+Define providers, internal MCP servers and per-host settings in your own
+Home Manager configuration. The example home uses a placeholder provider
+so anyone can build it without access to a particular network or account.
 
-## `~/.omo/omo.jsonc` is a writable activation copy, not a home.file symlink
+## `~/.omo/omo.jsonc` is no longer rendered (historical)
 
-OMO's migration engine resolves symlinks and rejects `/nix/store/...` paths
-("Migration target is not an omo config path"). A `home.activation` +
-`install -m 600` writable copy at the canonical path, with all six
-`_migrations` ids pre-marked, boots clean.
+Earlier revisions wrote `~/.omo/omo.jsonc` as a writable activation copy -
+a store symlink broke OMO's migration engine ("Migration target is not an
+omo config path"). Since the OmO Native switch nothing is rendered into
+`~/.omo` at all; OmO owns the directory. Before changing an existing
+configuration, inspect and back it up as described in
+[Troubleshooting](../guides/troubleshooting.md).
 
 ## pi mcp.json: translate `type = "remote"` away
 
@@ -57,10 +81,9 @@ systems; values come from sops/session env at runtime.
 
 ## Read-only symlinks vs writable copies
 
-Static data (skills, mcp.json, models, themes, AGENTS.md) is
-store-symlinked - agents read, they cannot rot. Agent-editable state (omp
-`config.yml`, OMO `omo.jsonc`) is a writable copy re-asserted on each
-switch: runtime edits work, declarative values win on switch.
+Static files such as skills and prompts link to the Nix store. omp can
+edit its writable `config.yml` during a session. Put lasting changes in
+Home Manager because activation restores the declared settings.
 
 ## Manual `systems` list
 
@@ -68,9 +91,7 @@ switch: runtime edits work, declarative values win on switch.
 no packages for. The three-system list is the actual support intersection
 of the agent inputs.
 
-## Local development consumption: `path:` input + lock refresh
+## Testing local changes
 
-ndots consumes s-ai via `path:/home/nikhil.singh/work/s-ai`. Relative
-`path:../s-ai` does not work: path inputs resolve against the store copy of
-the consuming flake. After editing s-ai, run
-`nix flake lock --update-input s-ai` in the consumer.
+Use a [one-build override](../guides/installation.md#local-checkout-while-developing)
+to test a checkout without putting a machine-specific path in the shared flake.

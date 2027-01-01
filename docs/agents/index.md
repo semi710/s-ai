@@ -4,8 +4,8 @@ s-ai configures four coding agents from a shared canonical layer.
 
 | Agent | Home dir | Package source |
 |---|---|---|
-| **opencode** | `~/.config/opencode` | `opencode-vim` fork (`@ai-sdk/openai-compatible`) |
-| **omp** (oh-my-pi) | `~/.omp/agent` | oh-my-pi flake |
+| **opencode** | `~/.config/opencode` | upstream OpenCode 2 (`packages/opencode-release.nix`) |
+| **omp** (oh-my-pi) | `~/.omp/agent` | oh-my-pi flake (prebuilt release binary) |
 | **pi** | `~/.pi/agent` | `llm-agents.pi` |
 | **claude** (Claude Code) | `~/.claude` | nixpkgs `claude-code` (**unfree**) |
 
@@ -16,19 +16,40 @@ unfree `claude-code` package, so allow it in `nixpkgs.config` or substitute
 
 ## opencode
 
-- Runtime + TUI via the upstream opencode home-manager module
-- **OMO** (oh-my-openagent) plugin: Sisyphus agent system, team mode, subagents. Writes `~/.omo/omo.jsonc` as a **writable copy** (not a store symlink) so OMO's migration system and runtime `/settings` edits work.
-- `plugin` list from enabled plugins + OMO
-- Providers rendered as opencode `provider` attrsets with `modalities`
+- Runtime + TUI via the upstream OpenCode 2 home-manager module; server
+  config (`settings`) and terminal-client config (`cli.json`, rendered here
+  because the home-manager pin predates `programs.opencode.cli`) are separate
+  files
+- **OMO Native**: the `omo` standalone binary on PATH. The old opencode
+  plugin integration was inert on OpenCode 2 (agents, tools and hooks never
+  registered), so only the native binary ships; omo self-manages `~/.omo` -
+  new machines need a one-time `omo setup --yes`
+- `opencode-vim` TUI plugin (pinned) for vim editing with `jk` normal mode,
+  `@mensa/btw` for `/btw` side questions - both terminal-side in `cli.json`
+  only, not the server plugin list
+- `opencode-claude-auth` plugin: `/connect > Anthropic > Import Claude Code
+  subscription` reuses the Claude Code OAuth token (per machine - the import
+  does not follow the store)
+- `plugin` list from enabled plugins + claude-auth; permissions render as v1
+  `permission` map (read/grep `.env*` asks) plus v2 `permissions` rules from
+  `autoApprove` (last-match-wins, evaluated after consumer rules)
+- Providers rendered as opencode `provider` attrsets with `modalities`;
+  `contextWindow`/`maxTokens` become v2 `limit = { context, output }` when
+  both are set, else the model falls back to opencode's models.dev catalog
+- default agent `sisyphus` with commit-hygiene prompt
+- vault module (when `s-ai.vault.enable`) adds `/queue`, `/tasks`,
+  `/tasks-global`, `/memory`, `/journal` slash commands
 
 Options:
 
 | Option | Default | Description |
 |---|---|---|
 | `s-ai.agents.opencode.enable` | `true` | opencode |
-| `s-ai.agents.opencode.omo` | `true` | oh-my-openagent |
+| `s-ai.agents.opencode.omo` | `true` | Currently installed whenever OpenCode is enabled, even if this flag is `false`. |
+| `s-ai.agents.opencode.claudeAuth` | `true` | opencode-claude-auth plugin |
 | `s-ai.agents.opencode.extraSettings` | `{}` | deep-merged last into `programs.opencode.settings` |
-| `s-ai.agents.opencode.extraOmoConfig` | `{}` | deep-merged last into `~/.omo/omo.jsonc` |
+| `s-ai.agents.opencode.extraCliSettings` | `{}` | deep-merged last into the rendered `cli.json` |
+| `s-ai.agents.opencode.autoApprove` | `[ "websearch" "webfetch" ]` | permission actions allowed without prompting (v2 rules, last-match-wins) |
 
 ## omp (oh-my-pi)
 

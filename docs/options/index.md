@@ -8,9 +8,11 @@ config under `s-ai.*`; secrets never enter the store (only env-var names).
 | Option | Default | Description |
 |---|---|---|
 | `s-ai.agents.opencode.enable` | `true` | opencode |
-| `s-ai.agents.opencode.omo` | `true` | oh-my-openagent |
+| `s-ai.agents.opencode.omo` | `true` | The module currently installs OmO Native whenever OpenCode is enabled, even if this flag is `false`. |
+| `s-ai.agents.opencode.claudeAuth` | `true` | opencode-claude-auth plugin |
 | `s-ai.agents.opencode.extraSettings` | `{}` | deep-merges last into opencode settings |
-| `s-ai.agents.opencode.extraOmoConfig` | `{}` | deep-merges last into `~/.omo/omo.jsonc` |
+| `s-ai.agents.opencode.extraCliSettings` | `{}` | deep-merges last into the rendered `cli.json` |
+| `s-ai.agents.opencode.autoApprove` | `[ "websearch" "webfetch" ]` | permission actions allowed without prompting |
 | `s-ai.agents.omp.enable` | `true` | omp (oh-my-pi) |
 | `s-ai.agents.omp.prewalk` | `true` | strong model plans, smol role implements |
 | `s-ai.agents.omp.advisor` | `true` | second-opinion reviewer on stop |
@@ -63,7 +65,7 @@ duplicate-name check, so upstream breakage cannot wedge eval.
 
 ## MCP
 
-`s-ai.mcp.servers` is the canonical set (git, fetch, everything, playwright,
+`s-ai.mcp.servers` is the canonical set (git, fetch, sequential-thinking, everything, playwright,
 deepwiki, nixos, context7, grep_app, codegraph by default). Consumer and
 host-level `programs.mcp.servers` additions merge in and land in every
 agent. Work-specific tiers belong to the consumer.
@@ -105,9 +107,9 @@ s-ai.defaultProvider = "my-grid";
 ```
 
 `contextWindow`/`maxTokens` flow into omp's `models.yml`, pi's `models.json`,
-and opencode's model blocks. Without them omp shows 128k - often wrong for
-the served model; this repository's examples always set them from the grid's
-`/v1/models` (`max_input_tokens`/`max_output_tokens`).
+and OpenCode's model blocks. Without an explicit window, omp assumes 128k.
+Check the model limits in your provider's documentation. Some gateways also
+report `max_input_tokens` and `max_output_tokens` at `/v1/models`.
 
 claude follows the default provider as its single endpoint and ignores
 `contextWindow`/`maxTokens` (it knows its models); `models` still matters
@@ -115,8 +117,8 @@ for the openai-side agents.
 
 ## Prompts
 
-Every agent's `AGENTS.md` is the sorted concatenation of numbered markdown
-files. s-ai ships the builtin set (01-git, 02-before-you-code,
+Each `AGENTS.md` (`CLAUDE.md` for Claude Code) combines numbered Markdown
+files in order. s-ai ships the builtin set (01-git, 02-before-you-code,
 03-code-comments, 04-docs, 05-nix, 06-fixes); add your own rules or override
 builtin files by name.
 
@@ -131,8 +133,25 @@ s-ai.prompts.builtin = false;             # ship only your own set
 `s-ai.theme.palette` drives the derived omp themes (`s-ai-dark`/`s-ai-light`)
 which map every one of omp's 66 color slots onto the palette. Pass
 `config.lib.stylix.colors` as-is (extra keys are ignored) or a plain base16
-set (hex, no `#`).
+set (hex, no `#`). opencode's TUI theme follows stylix (`cli.json` reads
+`themes.<name>`); pi only takes `theme = "dark"`.
 
 ```nix
 s-ai.theme.palette = config.lib.stylix.colors;
 ```
+
+## Vault
+
+See [Shared memory](../guides/vault.md) for setup and a handoff example.
+
+`s-ai.vault` points enabled agents at a shared directory of Markdown notes:
+durable facts (`memory.md`), a global interruption inbox (`tasks.md`),
+per-project queues (`tasks/<project>.md`) and session journals (`work/`).
+The rules render into every agent's AGENTS.md through the prompts pipeline;
+opencode additionally gets the `/queue`, `/tasks`, `/tasks-global`,
+`/memory` and `/journal` slash commands.
+
+| Option | Default | Description |
+|---|---|---|
+| `s-ai.vault.enable` | `false` | shared vault memory rules + opencode slash commands |
+| `s-ai.vault.path` | `"~/.notes/opencode"` | vault directory (sync it across machines yourself) |
