@@ -97,6 +97,9 @@
             pi = inputs'.llm-agents.packages.pi;
             opencode = (pkgs.callPackage ./packages/opencode-release.nix { });
             oh-my-opencode = inputs'.llm-agents.packages.oh-my-opencode;
+            # native omo binary; the plugin-era oh-my-opencode above stays
+            # only as the llm-agents passthrough for OpenCode 1 hosts
+            omo = (pkgs.callPackage ./packages/omo-release.nix { });
             claude-code = pkgs.claude-code;
             default = inputs'.omp.packages.default;
             test-home = testHome.activationPackage;
