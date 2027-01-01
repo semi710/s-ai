@@ -1,14 +1,37 @@
 # s-ai
 
-Coding agents (opencode, oh-my-pi, pi, claude) with one shared canonical layer:
-skills, prompts, MCP servers, providers, themes. Each agent module
-translates the canonical options into its harness's native format, so a
-plugin, provider, or MCP server is defined once and lands everywhere.
+Configure **OpenCode, oh-my-pi, pi and Claude Code** from one Home Manager
+module. Write a review checklist once, share tools and providers, and keep
+each agent's settings in its native format.
 
+[Installation](docs/guides/installation.md) · [Agent workflows](docs/guides/workflows.md) · [Shared memory](docs/guides/vault.md) · [Architecture](docs/architecture.md) · [Documentation site](https://s-ai.semi.sh/)
+
+## Try it
+
+```bash
+nix run github:semi710/s-ai#omp
+nix build github:semi710/s-ai#test-home
 ```
-nix run github:semi710/s-ai#omp        # try an agent binary
-nix build .#test-home                   # test host build
+
+The first command runs oh-my-pi with your existing settings. The second
+builds the [example home](testhost/home.nix) without activating it.
+Inspect `result/home-files/` to compare the generated files.
+
+## Example: hand off a bug fix
+
+Start with a failing test in one agent. Use a separate worktree for an
+independent change, then run the tests on the combined diff. Record the
+result and the next command in Markdown so a different agent can resume.
+
+```nix
+s-ai.plugins.workmux.enable = true;
+s-ai.vault.enable = true;
 ```
+
+Both features are optional. Workmux provides a binary and workflow skills.
+The vault adds shared instructions plus `/queue`, `/tasks`, `/tasks-global`,
+`/memory` and `/journal` in OpenCode. Create the notes directory yourself
+and configure sync separately. s-ai does not schedule work or enforce tests.
 
 ## Use
 
@@ -16,8 +39,8 @@ nix build .#test-home                   # test host build
 # flake.nix
 inputs.s-ai.url = "github:semi710/s-ai";
 
-# home-manager config
-imports = [ inputs.s-ai.homeModules.s-ai ];
+# Inside homeManagerConfiguration, with inputs in scope
+modules = [ inputs.s-ai.homeModules.s-ai ./home.nix ];
 ```
 
 The module closes over its own inputs (agent versions, skill sources), so
@@ -63,9 +86,14 @@ your own build via `s-ai.agents.claude.package`.
 | `s-ai.agents.claude.enable` | `false` | claude (writes `~/.claude`) - opt-in, unfree package |
 | `s-ai.agents.claude.package` | `pkgs.claude-code` | claude-code package override |
 | `s-ai.agents.claude.extraSettings` | `{}` | deep-merged last into `~/.claude/settings.json` |
-| `s-ai.agents.opencode.omo` | `true` | oh-my-openagent (Sisyphus agent system) |
-| `s-ai.agents.opencode.extraSettings` | `{}` | deep-merged last into opencode settings |
-| `s-ai.agents.opencode.extraOmoConfig` | `{}` | deep-merged last into `~/.omo/omo.jsonc` |
+| `s-ai.agents.opencode.omo` | `true` | OmO Native currently installs whenever OpenCode is enabled, regardless of this flag. |
+| `s-ai.agents.opencode.claudeAuth` | `true` | Claude subscription import plugin |
+| `s-ai.agents.opencode.extraSettings` | `{}` | OpenCode server overrides before final permission rules |
+| `s-ai.agents.opencode.extraCliSettings` | `{}` | Terminal overrides in `cli.json` |
+| `s-ai.agents.opencode.autoApprove` | `[ "websearch" "webfetch" ]` | Actions allowed without prompting; rules are appended last |
+
+`omo` is **OmO Native**, a standalone program. Run `omo setup --yes` once
+to import settings. OmO manages `~/.omo` itself. `omp` is **oh-my-pi**.
 
 ### Plugins
 
@@ -118,12 +146,12 @@ s-ai.mcp.servers.my-work-tool = {
 `timeout`, `models`, `defaultModel`. `protocols = [ "openai" ]` (the
 default) renders into pi/omp/opencode; add `"anthropic"` for claude (a
 gateway like LiteLLM can serve both from one `baseUrl`).
-`s-ai.defaultProvider` picks the grid the agents default to; claude uses it
+`s-ai.defaultProvider` selects the default provider. Claude Code uses it
 as its single endpoint.
 
 ### Prompts
 
-Every agent's `AGENTS.md` is the sorted concatenation of numbered markdown
+Each `AGENTS.md` (`CLAUDE.md` for Claude Code) combines numbered Markdown
 files. s-ai ships the builtin set (01-git, 02-before-you-code,
 03-code-comments, 04-docs, 05-nix, 06-fixes); add your own rules or override builtin
 files by name:
@@ -149,9 +177,9 @@ declared values.
 
 - Each binary lives in its own store path; versions never clash with system
   packages (nix paths, no global installs).
-- Renders are read-only symlinks; agent runtime state stays in its own home
-  dir (`~/.omp`, `~/.pi`, `~/.config/opencode`) - configs cannot corrupt.
-- No secrets in the store: only env-var names; you export values via sops.
+- Agents keep runtime state in their own directories. Share selected notes
+  through the vault rather than syncing their databases.
+- Providers store environment variable names. Supply keys at runtime through your shell or secret manager.
 - Agents are NOT OS-sandboxed by design: a coding agent needs repo write,
   git, network, and a TTY. The guardrails that fit that reality are the
   agents' own permission prompts (tuned via `extraSettings`) and running
@@ -161,6 +189,7 @@ declared values.
 
 ```
 modules/default.nix      canonical options + builtin plugin/MCP defaults
+modules/vault.nix        shared memory rules and OpenCode commands
 modules/agents/*.nix     per-agent translation of the canonical layer
 modules/lib/skills.nix   plugins -> per-agent home.file skill mappings
 modules/lib/prompts.nix  numbered markdown -> combined system prompt
