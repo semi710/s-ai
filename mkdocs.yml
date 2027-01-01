@@ -1,6 +1,6 @@
 site_name: s-ai
 site_url: https://s-ai.semi.sh
-site_description: Coding agents (opencode, omp, pi) with one shared canonical layer - Nix flake module
+site_description: Share skills, prompts, tools and model settings across OpenCode, oh-my-pi, pi and Claude Code with Nix and Home Manager.
 site_author: Nikhil Singh
 repo_name: semi710/s-ai
 repo_url: https://github.com/semi710/s-ai
@@ -8,8 +8,8 @@ repo_url: https://github.com/semi710/s-ai
 theme:
   name: material
   font:
-    text: Sora
-    code: JetBrains Mono
+    text: IBM Plex Mono
+    code: IBM Plex Mono
   features:
     - navigation.sections
     - navigation.expand
@@ -24,22 +24,23 @@ theme:
     - content.tabs.link
   palette:
     - scheme: slate
-      primary: deep purple
-      accent: deep orange
+      primary: "#05CE91"
+      accent: "#FF9D00"
   icon:
     repo: fontawesome/brands/github
 
 nav:
   - Home: index.md
+  - Installation: guides/installation.md
+  - Agent workflows: guides/workflows.md
+  - Shared memory: guides/vault.md
   - Architecture: architecture.md
   - Agents: agents/index.md
   - Options: options/index.md
   - Guides:
-      - Installation: guides/installation.md
       - Writing Skills: guides/skills.md
       - Troubleshooting: guides/troubleshooting.md
-  - Memory:
-      - Decisions: memory/decisions.md
+  - Design decisions: memory/decisions.md
 
 markdown_extensions:
   - admonition
@@ -75,4 +76,4 @@ extra:
       link: https://github.com/semi710/s-ai
   generator: false
 
-copyright: "Made with <span style=\"color: #ff6e40\">&hearts;</span> by Nikhil · <a href=\"https://semi.sh\">semi.sh</a>"
+copyright: "Made with <span style=\"color: #05CE91\">&hearts;</span> by Nikhil · <a href=\"https://semi.sh\">semi.sh</a>"
